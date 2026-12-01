@@ -11,9 +11,9 @@ Uma interface gráfica própria não faz parte da versão inicial.
 
 - [x] Consultar o catálogo público do IPMA e validar os identificadores dos locais.
 - [x] Consultar as previsões dos locais selecionados; armazenamento pendente.
-- [ ] Converter e validar datas, temperaturas e probabilidade de precipitação.
-- [ ] Calcular amplitude térmica: temperatura máxima menos temperatura mínima.
-- [ ] Calcular classificação local de precipitação: baixa (<30%), moderada (30% a <70%) ou elevada (>=70%). Não são avisos oficiais do IPMA.
+- [x] Converter e validar datas, temperaturas e probabilidade de precipitação.
+- [x] Calcular amplitude térmica: temperatura máxima menos temperatura mínima.
+- [x] Calcular classificação local de precipitação: baixa (<30%), moderada (30% a <70%) ou elevada (>=70%). Não são avisos oficiais do IPMA.
 - [ ] Guardar dados numa base de dados SQLite local e persistente.
 - [ ] Atualizar a importação automaticamente, de hora a hora, enquanto a aplicação está em execução, e permitir execução manual.
 - [ ] Repetir a importação sem duplicar a previsão do mesmo local e data.

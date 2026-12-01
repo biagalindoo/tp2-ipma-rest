@@ -1,4 +1,5 @@
 const { createIpmaClient } = require('./ipma-client');
+const { processForecast } = require('./forecast-processor');
 
 const DEFAULT_LOCAL_IDS = [1080500, 1110600, 1131200];
 
@@ -17,7 +18,7 @@ async function loadPreview({ client = createIpmaClient(), localIds = DEFAULT_LOC
       id: location.globalIdLocal,
       name: location.local,
       sourceUpdatedAt: forecast.dataUpdate,
-      forecasts: forecast.data,
+      forecasts: forecast.data.map(processForecast),
     });
   }
   return result;
@@ -25,14 +26,17 @@ async function loadPreview({ client = createIpmaClient(), localIds = DEFAULT_LOC
 
 if (require.main === module) {
   loadPreview().then((locations) => {
-    console.log('Fonte: IPMA. Pré-visualização dos dados recebidos; sem armazenamento.');
+    console.log('Fonte: IPMA. Previsões processadas; sem armazenamento.');
+    console.log('A classificação de precipitação é local, não é um aviso oficial do IPMA.');
     for (const location of locations) {
       console.log(`\n${location.name} (${location.id}) - atualização da fonte: ${location.sourceUpdatedAt}`);
       console.table(location.forecasts.map((forecast) => ({
-        data: forecast.forecastDate,
-        minima: forecast.tMin,
-        maxima: forecast.tMax,
-        probabilidadeChuva: forecast.precipitaProb,
+        data: forecast.date,
+        minima: forecast.minTemperature,
+        maxima: forecast.maxTemperature,
+        probabilidadeChuva: forecast.precipitationProbability,
+        amplitudeTermica: forecast.temperatureRange,
+        classificacao: forecast.precipitationLevel,
       })));
     }
   }).catch((error) => {

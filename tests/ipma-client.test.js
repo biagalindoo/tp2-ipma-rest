@@ -9,7 +9,7 @@ const locations = [
   { globalIdLocal: 1131200, local: 'Porto' },
 ];
 const forecast = { globalIdLocal: 1080500, dataUpdate: '2026-12-01T10:00:00',
-  data: [{ forecastDate: '2026-12-01', tMin: '10', tMax: '18', precipitaProb: '20' }] };
+  data: [{ forecastDate: '2026-12-01', tMin: '10', tMax: '18', precipitaProb: '20', idWeatherType: 2 }] };
 
 test('consulta o catálogo pelo endereço público e envia um prazo de espera', async () => {
   const client = createIpmaClient({ fetchImpl: async (url, options) => {
@@ -82,7 +82,9 @@ test('seleciona os três locais e associa as previsões ao nome do catálogo', a
   const result = await loadPreview({ client });
   assert.deepEqual(calls, [1080500, 1110600, 1131200]);
   assert.deepEqual(result.map((item) => item.name), ['Faro', 'Lisboa', 'Porto']);
-  assert.deepEqual(result[0].forecasts, forecast.data);
+  assert.equal(result[0].forecasts[0].minTemperature, 10);
+  assert.equal(result[0].forecasts[0].temperatureRange, 8);
+  assert.equal(result[0].forecasts[0].precipitationLevel, 'baixa');
 });
 
 test('não importa previsões se um local selecionado não está no catálogo', async () => {
