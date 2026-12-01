@@ -1,0 +1,13 @@
+{
+  "name": "tp2-ipma-rest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TP2 DAWeb 2026/27: integração de previsões do IPMA com armazenamento local e API REST",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "import:preview": "node src/import-preview.js",
+    "test": "node --test"
+  }
+}
