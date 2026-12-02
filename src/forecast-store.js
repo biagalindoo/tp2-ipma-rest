@@ -149,6 +149,15 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     return result.changes === 1;
   }
 
+  function getLocation(localId) {
+    if (!Number.isSafeInteger(localId) || localId <= 0) {
+      throw new TypeError('O identificador do local deve ser um inteiro positivo.');
+    }
+    const row = db.prepare(`SELECT id, name, display_name AS displayName, notes, active,
+      created_at AS createdAt, updated_at AS updatedAt FROM locations WHERE id = ?`).get(localId);
+    return row ? { ...row } : null;
+  }
+
   function listLocations({ activeOnly = false } = {}) {
     return db.prepare(`SELECT id, name, display_name AS displayName, notes, active,
       created_at AS createdAt, updated_at AS updatedAt FROM locations
@@ -188,7 +197,7 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
   }
 
   return { saveForecasts, createLocation, updateLocationDetails, deleteLocation,
-    setLocationActive, listLocations, listForecasts,
+    setLocationActive, getLocation, listLocations, listForecasts,
     recordImport, getLastImport, close: () => db.close() };
 }
 

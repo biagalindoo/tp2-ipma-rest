@@ -28,6 +28,27 @@ test('cria um local ativo sem exigir previsões e permite importá-las depois', 
   assert.equal(store.listForecasts().length, 1);
 });
 
+test('consulta um local específico, incluindo os seus detalhes e estado', (t) => {
+  const store = memoryStore(t);
+  store.createLocation({ id: location.id, name: location.name });
+  store.createLocation({ id: 1110600, name: 'Lisboa' });
+  store.updateLocationDetails(location.id, { notes: 'Local de teste' });
+  store.setLocationActive(location.id, false);
+  const saved = store.getLocation(location.id);
+  assert.equal(saved.name, 'Faro');
+  assert.equal(saved.notes, 'Local de teste');
+  assert.equal(saved.active, 0);
+  assert.equal(store.listLocations().length, 2);
+});
+
+test('consulta devolve null para local inexistente e rejeita identificadores inválidos', (t) => {
+  const store = memoryStore(t);
+  assert.equal(store.getLocation(1080500), null);
+  for (const id of [0, -1, 1.5, '1080500', null]) {
+    assert.throws(() => store.getLocation(id), TypeError);
+  }
+});
+
 test('criar um local duplicado não altera os dados nem o reativa', (t) => {
   const store = memoryStore(t);
   store.createLocation({ id: location.id, name: location.name });

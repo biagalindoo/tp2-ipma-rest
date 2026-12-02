@@ -39,10 +39,13 @@ A persistência já disponibiliza `createForecastStore(filename)` em
 `createLocation({ id, name })`, `setLocationActive(id, active)`,
 `updateLocationDetails(id, changes)`,
 `deleteLocation(id)`,
-`listLocations({ activeOnly })`, `listForecasts({ localId, date })`,
+`getLocation(id)`, `listLocations({ activeOnly })`, `listForecasts({ localId, date })`,
 `recordImport(...)`, `getLastImport()` e `close()`.
 As consultas devolvem objetos JavaScript com nomes de campos em camelCase.
 A camada REST deverá traduzir o parâmetro público `data` para o filtro `date`.
+`getLocation(id)` devolve os detalhes de um local ou `null` quando não existir,
+permitindo à API responder com HTTP 404. Os identificadores passados ao módulo
+devem ser números inteiros positivos.
 `createLocation` recebe os dados de um local previamente confirmado no catálogo
 IPMA pela camada de integração/API e devolve o local criado, ativo e ainda sem
 previsões. Rejeita duplicados com o código `LOCATION_EXISTS`, que a API deverá
