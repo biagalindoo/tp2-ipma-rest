@@ -36,12 +36,18 @@ locais. A eliminação não altera a fonte externa.
 
 A persistência já disponibiliza `createForecastStore(filename)` em
 `src/forecast-store.js`. O objeto devolvido tem `saveForecasts(location)`,
-`listLocations()`, `listForecasts({ localId, date })` e `close()`.
+`createLocation({ id, name })`, `setLocationActive(id, active)`,
+`listLocations({ activeOnly })`, `listForecasts({ localId, date })`,
+`recordImport(...)`, `getLastImport()` e `close()`.
 As consultas devolvem objetos JavaScript com nomes de campos em camelCase.
 A camada REST deverá traduzir o parâmetro público `data` para o filtro `date`.
-As funções de alteração dos locais e o registo das sincronizações ainda faltam.
+`createLocation` recebe os dados de um local previamente confirmado no catálogo
+IPMA pela camada de integração/API e devolve o local criado, ativo e ainda sem
+previsões. Rejeita duplicados com o código `LOCATION_EXISTS`, que a API deverá
+traduzir para HTTP 409. As funções de alteração de notas/apresentação e remoção
+dos locais ainda faltam.
 
-O ficheiro padrão é `data/meteo.db`, com tabelas `locations` e `forecasts`.
+O ficheiro padrão é `data/meteo.db`, com tabelas `locations`, `forecasts` e `import_runs`.
 A chave composta de `forecasts` é `(local_id, date)`. As escritas são realizadas
 numa transação por local e as consultas utilizam parâmetros SQL.
 

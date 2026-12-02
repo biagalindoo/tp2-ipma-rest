@@ -95,6 +95,22 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     }
   }
 
+  function createLocation({ id, name } = {}) {
+    if (!Number.isSafeInteger(id) || id <= 0 || typeof name !== 'string' || !name.trim()) {
+      throw new TypeError('O local deve ter um identificador positivo e um nome.');
+    }
+    const now = new Date().toISOString();
+    const result = db.prepare(`INSERT INTO locations (id, name, created_at, updated_at)
+      VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).run(id, name.trim(), now, now);
+    if (result.changes === 0) {
+      const error = new Error('Este local já é monitorizado.');
+      error.code = 'LOCATION_EXISTS';
+      throw error;
+    }
+    return { id, name: name.trim(), displayName: null, notes: '', active: 1,
+      createdAt: now, updatedAt: now };
+  }
+
   function setLocationActive(localId, active) {
     if (!Number.isSafeInteger(localId) || localId <= 0 || typeof active !== 'boolean') {
       throw new TypeError('Indica um identificador positivo e um estado booleano.');
@@ -142,7 +158,7 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     return row ? { ...row } : null;
   }
 
-  return { saveForecasts, setLocationActive, listLocations, listForecasts,
+  return { saveForecasts, createLocation, setLocationActive, listLocations, listForecasts,
     recordImport, getLastImport, close: () => db.close() };
 }
 

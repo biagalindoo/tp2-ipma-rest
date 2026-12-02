@@ -17,6 +17,36 @@ function memoryStore(t) {
   return store;
 }
 
+test('cria um local ativo sem exigir previsões e permite importá-las depois', (t) => {
+  const store = memoryStore(t);
+  const created = store.createLocation({ id: location.id, name: location.name });
+  assert.deepEqual(store.listLocations(), [created]);
+  assert.equal(created.active, 1);
+  assert.deepEqual(store.listForecasts(), []);
+  store.saveForecasts(location);
+  assert.equal(store.listLocations().length, 1);
+  assert.equal(store.listForecasts().length, 1);
+});
+
+test('criar um local duplicado não altera os dados nem o reativa', (t) => {
+  const store = memoryStore(t);
+  store.createLocation({ id: location.id, name: location.name });
+  store.setLocationActive(location.id, false);
+  const before = store.listLocations();
+  assert.throws(() => store.createLocation({ id: location.id, name: 'Outro nome' }),
+    { code: 'LOCATION_EXISTS' });
+  assert.deepEqual(store.listLocations(), before);
+});
+
+test('rejeita criação de locais com dados incompletos ou inválidos', (t) => {
+  const store = memoryStore(t);
+  for (const value of [{}, { id: 0, name: 'Faro' }, { id: '1080500', name: 'Faro' },
+    { id: 1080500, name: '   ' }, { id: 1080500, name: null }]) {
+    assert.throws(() => store.createLocation(value), TypeError);
+  }
+  assert.deepEqual(store.listLocations(), []);
+});
+
 test('guarda previsões processadas com origem e data da importação', (t) => {
   const store = memoryStore(t);
   assert.equal(store.saveForecasts(location), 1);
