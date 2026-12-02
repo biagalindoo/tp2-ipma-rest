@@ -1,7 +1,24 @@
 const { loadPreview } = require('./import-preview');
 const { createForecastStore, DEFAULT_DB_PATH } = require('./forecast-store');
 
-async function importForecasts({ store, client, initialize = false }) {
+const runningStores = new WeakSet();
+
+async function importForecasts(options) {
+  const { store } = options;
+  if (runningStores.has(store)) {
+    const error = new Error('Já existe uma importação em curso nesta ligação à base de dados.');
+    error.code = 'IMPORT_IN_PROGRESS';
+    throw error;
+  }
+  runningStores.add(store);
+  try {
+    return await performImport(options);
+  } finally {
+    runningStores.delete(store);
+  }
+}
+
+async function performImport({ store, client, initialize = false }) {
   const startedAt = new Date().toISOString();
   const results = [];
   try {

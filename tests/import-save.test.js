@@ -81,3 +81,27 @@ test('regista falhas da fonte e mantém as previsões anteriores', async (t) => 
   assert.equal(run.forecastCount, 0);
   assert.deepEqual(store.listForecasts(), previous);
 });
+
+test('recusa importações sobrepostas e permite nova execução depois de terminar', async (t) => {
+  const { store, client } = setup(t);
+  let release;
+  const waiting = new Promise((resolve) => { release = resolve; });
+  client.getLocations = async () => { await waiting; return locations; };
+  const first = importForecasts({ store, client, initialize: true });
+  try {
+    await assert.rejects(importForecasts({ store, client }), { code: 'IMPORT_IN_PROGRESS' });
+  } finally {
+    release();
+  }
+  await first;
+  assert.equal((await importForecasts({ store, client })).length, 3);
+});
+
+test('uma falha também liberta a ligação para tentar novamente', async (t) => {
+  const { store, client } = setup(t);
+  client.getLocations = async () => { throw new Error('Falha temporária.'); };
+  await assert.rejects(importForecasts({ store, client, initialize: true }), /Falha temporária/);
+  client.getLocations = async () => locations;
+  assert.equal((await importForecasts({ store, client, initialize: true })).length, 3);
+  assert.equal(store.getLastImport().status, 'success');
+});

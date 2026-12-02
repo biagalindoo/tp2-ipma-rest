@@ -90,6 +90,11 @@ O histórico fica na tabela `import_runs`, sem substituir os registos anteriores
 `store.getLastImport()` devolve a última execução ou `null` se ainda não houve
 nenhuma. Uma execução sem locais ativos termina com sucesso e contagens a zero.
 
+Chamadas simultâneas a `importForecasts` com o mesmo objeto `store` são recusadas
+com o código `IMPORT_IN_PROGRESS`. A proteção é libertada quando a execução
+termina, incluindo se falhar. Atua no mesmo processo e ligação; não é um bloqueio
+entre processos diferentes ou entre ligações independentes ao mesmo ficheiro.
+
 ## Processamento
 
 `src/forecast-processor.js` converte texto numérico em números e rejeita campos
