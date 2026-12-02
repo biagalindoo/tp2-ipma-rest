@@ -52,7 +52,15 @@ npm run db:list -- 1080500
 ```
 
 Lisboa usa `1110600` e Porto `1131200`. Sem argumento, são mostrados todos os locais.
-O identificador deve ser um inteiro positivo; texto e argumentos adicionais são rejeitados.
+O identificador deve ser um inteiro positivo. Para filtrar também pela data,
+acrescenta-a depois do local:
+
+```sh
+npm run db:list -- 1080500 2026-12-02
+```
+
+A data é opcional e deve existir no calendário, no formato `AAAA-MM-DD`.
+Uma consulta sem correspondências mostra zero previsões.
 
 O módulo `src/forecast-store.js` usa o SQLite integrado no Node.js. Não é
 necessário instalar ou iniciar um servidor de base de dados separado.
