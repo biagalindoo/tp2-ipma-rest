@@ -47,6 +47,46 @@ test('rejeita criação de locais com dados incompletos ou inválidos', (t) => {
   assert.deepEqual(store.listLocations(), []);
 });
 
+test('edita apresentação e notas sem alterar a identidade ou as previsões', (t) => {
+  const store = memoryStore(t);
+  store.saveForecasts(location);
+  const previous = store.listForecasts();
+  assert.equal(store.updateLocationDetails(location.id, {
+    displayName: 'Faro - centro', notes: "Estação d'exemplo",
+  }), true);
+  assert.deepEqual(store.listForecasts(), previous);
+  store.saveForecasts(location);
+  const [saved] = store.listLocations();
+  assert.equal(saved.id, location.id);
+  assert.equal(saved.name, 'Faro');
+  assert.equal(saved.displayName, 'Faro - centro');
+  assert.equal(saved.notes, "Estação d'exemplo");
+  assert.equal(store.listForecasts().length, previous.length);
+});
+
+test('permite atualização parcial e limpeza dos campos opcionais', (t) => {
+  const store = memoryStore(t);
+  store.createLocation({ id: location.id, name: location.name });
+  store.updateLocationDetails(location.id, { displayName: 'Centro', notes: 'Nota' });
+  store.updateLocationDetails(location.id, { notes: '' });
+  assert.equal(store.listLocations()[0].displayName, 'Centro');
+  store.updateLocationDetails(location.id, { displayName: null });
+  assert.equal(store.listLocations()[0].displayName, null);
+  assert.equal(store.listLocations()[0].notes, '');
+});
+
+test('rejeita alterações inválidas sem modificar dados e indica local inexistente', (t) => {
+  const store = memoryStore(t);
+  store.createLocation({ id: location.id, name: location.name });
+  const before = store.listLocations();
+  for (const changes of [{}, null, { id: 1 }, { name: 'Outro' },
+    { displayName: '  ' }, { notes: 12 }, { notes: 'válida', displayName: false }]) {
+    assert.throws(() => store.updateLocationDetails(location.id, changes), TypeError);
+  }
+  assert.deepEqual(store.listLocations(), before);
+  assert.equal(store.updateLocationDetails(9999999, { notes: 'Não existe' }), false);
+});
+
 test('guarda previsões processadas com origem e data da importação', (t) => {
   const store = memoryStore(t);
   assert.equal(store.saveForecasts(location), 1);

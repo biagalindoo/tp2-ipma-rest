@@ -111,6 +111,28 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
       createdAt: now, updatedAt: now };
   }
 
+  function updateLocationDetails(localId, changes) {
+    const columns = { displayName: 'display_name', notes: 'notes' };
+    const keys = changes && typeof changes === 'object' && !Array.isArray(changes)
+      ? Object.keys(changes) : [];
+    if (!Number.isSafeInteger(localId) || localId <= 0 || keys.length === 0
+      || keys.some((key) => !Object.hasOwn(columns, key))) {
+      throw new TypeError('Indica um local válido e alterações de displayName ou notes.');
+    }
+    const values = keys.map((key) => {
+      const value = changes[key];
+      if (key === 'displayName' && value === null) return null;
+      if (typeof value !== 'string' || (key === 'displayName' && !value.trim())) {
+        throw new TypeError('O nome de apresentação deve ser texto não vazio ou null; as notas devem ser texto.');
+      }
+      return key === 'displayName' ? value.trim() : value;
+    });
+    const fields = keys.map((key) => `${columns[key]} = ?`).join(', ');
+    const result = db.prepare(`UPDATE locations SET ${fields}, updated_at = ? WHERE id = ?`)
+      .run(...values, new Date().toISOString(), localId);
+    return result.changes === 1;
+  }
+
   function setLocationActive(localId, active) {
     if (!Number.isSafeInteger(localId) || localId <= 0 || typeof active !== 'boolean') {
       throw new TypeError('Indica um identificador positivo e um estado booleano.');
@@ -158,7 +180,7 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     return row ? { ...row } : null;
   }
 
-  return { saveForecasts, createLocation, setLocationActive, listLocations, listForecasts,
+  return { saveForecasts, createLocation, updateLocationDetails, setLocationActive, listLocations, listForecasts,
     recordImport, getLastImport, close: () => db.close() };
 }
 
