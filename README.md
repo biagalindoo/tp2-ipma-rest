@@ -45,6 +45,15 @@ e grava-as em `data/meteo.db`. O diretório e as tabelas são criados automatica
 `npm run db:list` consulta esse ficheiro, sem fazer pedidos ao IPMA, e pode ser
 usado noutro processo para confirmar que os dados continuam guardados.
 
+Para consultar apenas Faro, passa o identificador do local:
+
+```sh
+npm run db:list -- 1080500
+```
+
+Lisboa usa `1110600` e Porto `1131200`. Sem argumento, são mostrados todos os locais.
+O identificador deve ser um inteiro positivo; texto e argumentos adicionais são rejeitados.
+
 O módulo `src/forecast-store.js` usa o SQLite integrado no Node.js. Não é
 necessário instalar ou iniciar um servidor de base de dados separado.
 O ficheiro `.db` fica excluído do Git e é criado ao utilizar a aplicação.
