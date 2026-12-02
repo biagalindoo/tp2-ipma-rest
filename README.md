@@ -154,6 +154,13 @@ Os dados serão identificados como provenientes do IPMA. As classificações e
 resumos calculados pela aplicação serão identificados como processamento local,
 sem os apresentar como avisos meteorológicos oficiais.
 
+## Teste de integração
+
+O teste `tests/integration.test.js` verifica o ciclo completo de um local fora
+da seleção inicial: criação pelo catálogo, importação, processamento, persistência
+após reabrir o ficheiro, desativação, reativação e remoção. Usa respostas simuladas
+apenas para o IPMA; os módulos da aplicação e o ficheiro SQLite são reais.
+
 ## Trabalho em dupla
 
 Beatriz: importação, processamento, base de dados e sincronização.
