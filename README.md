@@ -90,6 +90,15 @@ O histórico fica na tabela `import_runs`, sem substituir os registos anteriores
 `store.getLastImport()` devolve a última execução ou `null` se ainda não houve
 nenhuma. Uma execução sem locais ativos termina com sucesso e contagens a zero.
 
+Para consultar a última execução pelo terminal, sem contactar o IPMA:
+
+```sh
+npm run import:last
+```
+
+Mostra início e fim em UTC, resultado, contagens e eventual erro. Se ainda não
+existirem execuções, apresenta uma mensagem a indicar essa situação.
+
 Chamadas simultâneas a `importForecasts` com o mesmo objeto `store` são recusadas
 com o código `IMPORT_IN_PROGRESS`. A proteção é libertada quando a execução
 termina, incluindo se falhar. Atua no mesmo processo e ligação; não é um bloqueio
