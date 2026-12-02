@@ -2,19 +2,30 @@ const { loadPreview } = require('./import-preview');
 const { createForecastStore, DEFAULT_DB_PATH } = require('./forecast-store');
 
 async function importForecasts({ store, client, initialize = false }) {
-  const savedLocations = store.listLocations();
-  if (initialize && savedLocations.length > 0) {
-    throw new Error('A base de dados já tem locais. Executa a importação sem --init.');
+  const startedAt = new Date().toISOString();
+  const results = [];
+  try {
+    const savedLocations = store.listLocations();
+    if (initialize && savedLocations.length > 0) {
+      throw new Error('A base de dados já tem locais. Executa a importação sem --init.');
+    }
+    const localIds = initialize ? undefined
+      : savedLocations.filter((location) => location.active === 1).map((location) => location.id);
+    if (localIds?.length !== 0) {
+      const locations = await loadPreview({ client, localIds });
+      for (const location of locations) {
+        results.push({ name: location.name, count: store.saveForecasts(location) });
+      }
+    }
+  } catch (error) {
+    store.recordImport({ startedAt, locationCount: results.length,
+      forecastCount: results.reduce((sum, item) => sum + item.count, 0),
+      errorMessage: error.message.slice(0, 300) });
+    throw error;
   }
-  const localIds = initialize ? undefined
-    : savedLocations.filter((location) => location.active === 1).map((location) => location.id);
-  if (localIds?.length === 0) return [];
-
-  const locations = await loadPreview({ client, localIds });
-  return locations.map((location) => ({
-    name: location.name,
-    count: store.saveForecasts(location),
-  }));
+  store.recordImport({ startedAt, locationCount: results.length,
+    forecastCount: results.reduce((sum, item) => sum + item.count, 0) });
+  return results;
 }
 
 async function main() {

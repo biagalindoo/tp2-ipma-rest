@@ -27,6 +27,13 @@ test('a primeira carga é explícita e cria os três locais iniciais', async (t)
   assert.deepEqual(calls, []);
   assert.equal((await importForecasts({ store, client, initialize: true })).length, 3);
   assert.equal(store.listForecasts().length, 3);
+  const run = store.getLastImport();
+  assert.equal(run.status, 'success');
+  assert.equal(run.locationCount, 3);
+  assert.equal(run.forecastCount, 3);
+  assert.equal(run.errorMessage, null);
+  assert.ok(Number.isFinite(Date.parse(run.startedAt)));
+  assert.ok(Date.parse(run.finishedAt) >= Date.parse(run.startedAt));
 });
 
 test('atualiza só os locais ativos e conserva previsões dos desativados', async (t) => {
@@ -57,4 +64,20 @@ test('não permite repetir a inicialização sobre locais existentes', async (t)
   calls.length = 0;
   await assert.rejects(importForecasts({ store, client, initialize: true }), /já tem locais/);
   assert.deepEqual(calls, []);
+});
+
+test('regista falhas da fonte e mantém as previsões anteriores', async (t) => {
+  const { store, client } = setup(t);
+  await importForecasts({ store, client, initialize: true });
+  const previous = store.listForecasts();
+  const successId = store.getLastImport().id;
+  client.getLocations = async () => { throw new Error('Fonte indisponível.'); };
+  await assert.rejects(importForecasts({ store, client }), /Fonte indisponível/);
+  const run = store.getLastImport();
+  assert.ok(run.id > successId);
+  assert.equal(run.status, 'error');
+  assert.equal(run.errorMessage, 'Fonte indisponível.');
+  assert.equal(run.locationCount, 0);
+  assert.equal(run.forecastCount, 0);
+  assert.deepEqual(store.listForecasts(), previous);
 });

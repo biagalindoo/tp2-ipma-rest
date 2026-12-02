@@ -34,6 +34,15 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
       PRIMARY KEY (local_id, date)
     );
     CREATE INDEX IF NOT EXISTS forecasts_date ON forecasts(date);
+    CREATE TABLE IF NOT EXISTS import_runs (
+      id INTEGER PRIMARY KEY,
+      started_at TEXT NOT NULL,
+      finished_at TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('success', 'error')),
+      location_count INTEGER NOT NULL CHECK (location_count >= 0),
+      forecast_count INTEGER NOT NULL CHECK (forecast_count >= 0),
+      error_message TEXT
+    );
   `);
 
   const saveLocation = db.prepare(`
@@ -119,7 +128,22 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
       ORDER BY f.date, f.local_id`).all(...params).map((row) => ({ ...row }));
   }
 
-  return { saveForecasts, setLocationActive, listLocations, listForecasts, close: () => db.close() };
+  function recordImport({ startedAt, locationCount, forecastCount, errorMessage = null }) {
+    db.prepare(`INSERT INTO import_runs
+      (started_at, finished_at, status, location_count, forecast_count, error_message)
+      VALUES (?, ?, ?, ?, ?, ?)`).run(startedAt, new Date().toISOString(),
+      errorMessage === null ? 'success' : 'error', locationCount, forecastCount, errorMessage);
+  }
+
+  function getLastImport() {
+    const row = db.prepare(`SELECT id, started_at AS startedAt, finished_at AS finishedAt,
+      status, location_count AS locationCount, forecast_count AS forecastCount,
+      error_message AS errorMessage FROM import_runs ORDER BY id DESC LIMIT 1`).get();
+    return row ? { ...row } : null;
+  }
+
+  return { saveForecasts, setLocationActive, listLocations, listForecasts,
+    recordImport, getLastImport, close: () => db.close() };
 }
 
 module.exports = { createForecastStore, DEFAULT_DB_PATH };

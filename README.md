@@ -84,6 +84,12 @@ O armazenamento permite alterar o estado de um local com
 O método devolve `false` se o local não existir. Um local desativado fica fora
 da importação manual até voltar a ser ativado.
 
+Cada execução da importação regista início, fim, resultado, contagem de locais
+e previsões gravados/atualizados e uma mensagem resumida em caso de falha.
+O histórico fica na tabela `import_runs`, sem substituir os registos anteriores.
+`store.getLastImport()` devolve a última execução ou `null` se ainda não houve
+nenhuma. Uma execução sem locais ativos termina com sucesso e contagens a zero.
+
 ## Processamento
 
 `src/forecast-processor.js` converte texto numérico em números e rejeita campos
