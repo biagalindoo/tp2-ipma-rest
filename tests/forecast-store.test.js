@@ -91,3 +91,31 @@ test('os dados persistem depois de fechar e reabrir o ficheiro SQLite', (t) => {
     assert.equal(reopened.listForecasts()[0].minTemperature, 10);
   } finally { reopened.close(); }
 });
+
+test('desativar e reativar um local conserva as previsões', (t) => {
+  const store = memoryStore(t);
+  store.saveForecasts(location);
+  store.saveForecasts({ ...location, id: 1110600, name: 'Lisboa' });
+  assert.equal(store.setLocationActive(1080500, false), true);
+  assert.deepEqual(store.listLocations({ activeOnly: true }).map(row => row.id), [1110600]);
+  assert.equal(store.listLocations().length, 2);
+  assert.equal(store.listForecasts({ localId: 1080500 }).length, 1);
+  assert.equal(store.setLocationActive(1080500, true), true);
+  assert.equal(store.listLocations({ activeOnly: true }).length, 2);
+});
+
+test('gravar novas previsões não reativa um local desativado', (t) => {
+  const store = memoryStore(t);
+  store.saveForecasts(location);
+  store.setLocationActive(location.id, false);
+  store.saveForecasts({ ...location, forecasts: [{ ...forecast, maxTemperature: 20 }] });
+  assert.equal(store.listLocations()[0].active, 0);
+  assert.equal(store.listForecasts()[0].maxTemperature, 20);
+});
+
+test('alterar estado rejeita argumentos inválidos e indica local inexistente', (t) => {
+  const store = memoryStore(t);
+  assert.equal(store.setLocationActive(1080500, false), false);
+  assert.throws(() => store.setLocationActive(0, true), TypeError);
+  assert.throws(() => store.setLocationActive(1080500, 'false'), TypeError);
+});

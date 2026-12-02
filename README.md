@@ -76,6 +76,12 @@ registo desse local, as alterações dessa transação são desfeitas.
 Nesta versão, a importação manual usa Faro, Lisboa e Porto. A gestão dos locais
 ativos e o agendamento serão ligados à persistência nas próximas funcionalidades.
 
+O armazenamento permite alterar o estado de um local com
+`store.setLocationActive(id, true/false)` e consultar só os ativos com
+`store.listLocations({ activeOnly: true })`. Desativar conserva as previsões.
+O método devolve `false` se o local não existir. Esta opção ainda não altera
+a seleção da importação manual; será usada pela sincronização.
+
 ## Processamento
 
 `src/forecast-processor.js` converte texto numérico em números e rejeita campos

@@ -86,10 +86,20 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     }
   }
 
-  function listLocations() {
+  function setLocationActive(localId, active) {
+    if (!Number.isSafeInteger(localId) || localId <= 0 || typeof active !== 'boolean') {
+      throw new TypeError('Indica um identificador positivo e um estado booleano.');
+    }
+    const result = db.prepare('UPDATE locations SET active = ?, updated_at = ? WHERE id = ?')
+      .run(active ? 1 : 0, new Date().toISOString(), localId);
+    return result.changes === 1;
+  }
+
+  function listLocations({ activeOnly = false } = {}) {
     return db.prepare(`SELECT id, name, display_name AS displayName, notes, active,
-      created_at AS createdAt, updated_at AS updatedAt FROM locations ORDER BY name`)
-      .all().map((row) => ({ ...row }));
+      created_at AS createdAt, updated_at AS updatedAt FROM locations
+      WHERE (? = 0 OR active = 1) ORDER BY name`)
+      .all(activeOnly ? 1 : 0).map((row) => ({ ...row }));
   }
 
   function listForecasts({ localId, date } = {}) {
@@ -109,7 +119,7 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
       ORDER BY f.date, f.local_id`).all(...params).map((row) => ({ ...row }));
   }
 
-  return { saveForecasts, listLocations, listForecasts, close: () => db.close() };
+  return { saveForecasts, setLocationActive, listLocations, listForecasts, close: () => db.close() };
 }
 
 module.exports = { createForecastStore, DEFAULT_DB_PATH };
