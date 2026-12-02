@@ -15,7 +15,7 @@ Uma interface gráfica própria não faz parte da versão inicial.
 - [x] Calcular amplitude térmica: temperatura máxima menos temperatura mínima.
 - [x] Calcular classificação local de precipitação: baixa (<30%), moderada (30% a <70%) ou elevada (>=70%). Não são avisos oficiais do IPMA.
 - [x] Guardar dados numa base de dados SQLite local e persistente.
-- [ ] Atualizar a importação automaticamente, de hora a hora, enquanto a aplicação está em execução, e permitir execução manual.
+- [x] Atualizar a importação automaticamente, com intervalo de uma hora após cada execução, enquanto a aplicação está em execução, e permitir execução manual.
 - [x] Repetir a importação sem duplicar a previsão do mesmo local e data.
 - [ ] Disponibilizar CRUD dos locais monitorizados: criar, listar/consultar, atualizar e eliminar.
 - [ ] Disponibilizar consulta das previsões locais, com filtros por local e data.

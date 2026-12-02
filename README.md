@@ -16,9 +16,9 @@ Fluxo: IPMA -> importação -> processamento -> SQLite -> API REST -> consumidor
 
 O cliente HTTP consulta o catálogo e as previsões do IPMA. A pré-visualização
 seleciona Faro, Lisboa e Porto, valida as previsões e mostra os resultados
-processados no terminal. A importação manual também pode guardar esses dados
-em SQLite, com consulta por local e data. Ainda faltam sincronização automática
-e API REST.
+processados no terminal. A importação guarda os dados em SQLite, com consulta
+por local e data, e pode ser executada manualmente ou de forma agendada.
+A API REST ainda falta.
 
 ## Requisitos e execução
 
@@ -76,7 +76,7 @@ registo desse local, as alterações dessa transação são desfeitas.
 
 Sem locais ativos, a importação termina sem consultar o IPMA. Não recria
 automaticamente os locais iniciais numa base vazia; essa carga exige `--init`,
-que só é aceite quando não há locais guardados. O agendamento ainda falta.
+que só é aceite quando não há locais guardados.
 
 O armazenamento permite alterar o estado de um local com
 `store.setLocationActive(id, true/false)` e consultar só os ativos com
@@ -94,6 +94,19 @@ Chamadas simultâneas a `importForecasts` com o mesmo objeto `store` são recusa
 com o código `IMPORT_IN_PROGRESS`. A proteção é libertada quando a execução
 termina, incluindo se falhar. Atua no mesmo processo e ligação; não é um bloqueio
 entre processos diferentes ou entre ligações independentes ao mesmo ficheiro.
+
+## Sincronização automática
+
+Depois da primeira carga, executar `npm run sync` e manter o terminal aberto.
+A primeira importação é imediata; as seguintes começam uma hora após terminar
+a anterior, sem sobreposição. Uma falha é registada e o agendador volta a tentar
+no ciclo seguinte. Só são atualizados os locais ativos, sem recriar locais removidos.
+
+Para uma demonstração no terminal macOS/Linux, usar
+`SYNC_INTERVAL_MS=60000 npm run sync` (intervalo de um minuto).
+Sem a variável, o intervalo é uma hora. `Ctrl+C` cancela o próximo ciclo,
+espera pela execução atual e fecha a base de dados. O agendamento depende
+de o processo estar em execução; não funciona com o computador desligado.
 
 ## Processamento
 
