@@ -8,6 +8,8 @@
   },
   "scripts": {
     "import:preview": "node src/import-preview.js",
+    "import:save": "node src/import-save.js",
+    "db:list": "node src/list-forecasts.js",
     "test": "node --test"
   }
 }

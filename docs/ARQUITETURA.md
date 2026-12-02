@@ -1,6 +1,6 @@
 # Desenho e arquitetura - Fase 2
 
-Versão de 01/12/2026.
+Versão de 02/12/2026.
 
 ## Componentes e fluxos
 
@@ -33,6 +33,17 @@ sem alterar o identificador IPMA. Eliminar remove o local e as suas previsões
 locais. A eliminação não altera a fonte externa.
 
 ## Contrato de integração entre as duas partes
+
+A persistência já disponibiliza `createForecastStore(filename)` em
+`src/forecast-store.js`. O objeto devolvido tem `saveForecasts(location)`,
+`listLocations()`, `listForecasts({ localId, date })` e `close()`.
+As consultas devolvem objetos JavaScript com nomes de campos em camelCase.
+A camada REST deverá traduzir o parâmetro público `data` para o filtro `date`.
+As funções de alteração dos locais e o registo das sincronizações ainda faltam.
+
+O ficheiro padrão é `data/meteo.db`, com tabelas `locations` e `forecasts`.
+A chave composta de `forecasts` é `(local_id, date)`. As escritas são realizadas
+numa transação por local e as consultas utilizam parâmetros SQL.
 
 A camada de armazenamento disponibilizará funções para criar, listar, obter,
 atualizar e remover locais; consultar previsões com filtros; e registar/consultar

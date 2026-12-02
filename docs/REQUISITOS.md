@@ -10,13 +10,13 @@ Uma interface gráfica própria não faz parte da versão inicial.
 ## Requisitos funcionais
 
 - [x] Consultar o catálogo público do IPMA e validar os identificadores dos locais.
-- [x] Consultar as previsões dos locais selecionados; armazenamento pendente.
+- [x] Consultar e guardar as previsões dos locais selecionados.
 - [x] Converter e validar datas, temperaturas e probabilidade de precipitação.
 - [x] Calcular amplitude térmica: temperatura máxima menos temperatura mínima.
 - [x] Calcular classificação local de precipitação: baixa (<30%), moderada (30% a <70%) ou elevada (>=70%). Não são avisos oficiais do IPMA.
-- [ ] Guardar dados numa base de dados SQLite local e persistente.
+- [x] Guardar dados numa base de dados SQLite local e persistente.
 - [ ] Atualizar a importação automaticamente, de hora a hora, enquanto a aplicação está em execução, e permitir execução manual.
-- [ ] Repetir a importação sem duplicar a previsão do mesmo local e data.
+- [x] Repetir a importação sem duplicar a previsão do mesmo local e data.
 - [ ] Disponibilizar CRUD dos locais monitorizados: criar, listar/consultar, atualizar e eliminar.
 - [ ] Disponibilizar consulta das previsões locais, com filtros por local e data.
 - [ ] Consultar a última tentativa de sincronização e o respetivo resultado.

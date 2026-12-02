@@ -1,0 +1,93 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { createForecastStore } = require('../src/forecast-store');
+
+const forecast = { date: '2026-12-02', minTemperature: 10, maxTemperature: 18,
+  precipitationProbability: 30, weatherTypeId: 2,
+  temperatureRange: 8, precipitationLevel: 'moderada' };
+const location = { id: 1080500, name: 'Faro', sourceUpdatedAt: '2026-12-02T10:00:00',
+  forecasts: [forecast] };
+
+function memoryStore(t) {
+  const store = createForecastStore(':memory:');
+  t.after(() => store.close());
+  return store;
+}
+
+test('guarda previsões processadas com origem e data da importação', (t) => {
+  const store = memoryStore(t);
+  assert.equal(store.saveForecasts(location), 1);
+  const [saved] = store.listForecasts();
+  assert.equal(saved.localName, 'Faro');
+  assert.equal(saved.temperatureRange, 8);
+  assert.equal(saved.precipitationLevel, 'moderada');
+  assert.equal(saved.source, 'IPMA');
+  assert.equal(saved.sourceUpdatedAt, location.sourceUpdatedAt);
+  assert.ok(Number.isFinite(Date.parse(saved.importedAt)));
+});
+
+test('reimportar o mesmo local e data atualiza os valores sem duplicar', (t) => {
+  const store = memoryStore(t);
+  store.saveForecasts(location);
+  store.saveForecasts({ ...location, forecasts: [{ ...forecast, maxTemperature: 22 }] });
+  assert.equal(store.listLocations().length, 1);
+  const rows = store.listForecasts();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].maxTemperature, 22);
+  assert.equal(rows[0].temperatureRange, 12);
+});
+
+test('consulta por local e data usando parâmetros, incluindo texto hostil', (t) => {
+  const store = memoryStore(t);
+  store.saveForecasts({ ...location, forecasts: [forecast, { ...forecast, date: '2026-12-03' }] });
+  store.saveForecasts({ ...location, id: 1110600, name: 'Lisboa' });
+  assert.equal(store.listForecasts({ localId: 1080500 }).length, 2);
+  assert.equal(store.listForecasts({ date: '2026-12-02' }).length, 2);
+  assert.equal(store.listForecasts({ localId: 1080500, date: '2026-12-02' }).length, 1);
+  assert.equal(store.listForecasts({ date: "2026-12-02' OR 1=1 --" }).length, 0);
+  assert.equal(store.listForecasts().length, 3);
+});
+
+test('uma falha num registo desfaz também as alterações anteriores do local', (t) => {
+  const store = memoryStore(t);
+  store.saveForecasts(location);
+  const before = store.listForecasts();
+  assert.throws(() => store.saveForecasts({ ...location, name: 'Nome alterado',
+    forecasts: [{ ...forecast, maxTemperature: 30 },
+      { ...forecast, date: '2026-12-03', precipitationProbability: 101 }] }), RangeError);
+  assert.deepEqual(store.listForecasts(), before);
+  assert.equal(store.listLocations()[0].name, 'Faro');
+});
+
+test('não deixa um local parcialmente criado quando a previsão é inválida', (t) => {
+  const store = memoryStore(t);
+  assert.throws(() => store.saveForecasts({ ...location,
+    forecasts: [{ ...forecast, date: '2026-02-30' }] }), TypeError);
+  assert.deepEqual(store.listLocations(), []);
+  assert.deepEqual(store.listForecasts(), []);
+});
+
+test('rejeita locais ou listas incompletas sem alterar a base de dados', (t) => {
+  const store = memoryStore(t);
+  for (const value of [null, { ...location, id: 0 }, { ...location, name: '' },
+    { ...location, sourceUpdatedAt: '' }, { ...location, forecasts: [] }]) {
+    assert.throws(() => store.saveForecasts(value), TypeError);
+  }
+  assert.equal(store.listLocations().length, 0);
+});
+
+test('os dados persistem depois de fechar e reabrir o ficheiro SQLite', (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tp2-store-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const filename = path.join(directory, 'subpasta/meteo.db');
+  const first = createForecastStore(filename);
+  try { first.saveForecasts(location); } finally { first.close(); }
+  const reopened = createForecastStore(filename);
+  try {
+    assert.equal(reopened.listLocations()[0].name, 'Faro');
+    assert.equal(reopened.listForecasts()[0].minTemperature, 10);
+  } finally { reopened.close(); }
+});

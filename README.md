@@ -16,7 +16,9 @@ Fluxo: IPMA -> importação -> processamento -> SQLite -> API REST -> consumidor
 
 O cliente HTTP consulta o catálogo e as previsões do IPMA. A pré-visualização
 seleciona Faro, Lisboa e Porto, valida as previsões e mostra os resultados
-processados no terminal. Ainda faltam armazenamento, sincronização e API REST.
+processados no terminal. A importação manual também pode guardar esses dados
+em SQLite, com consulta por local e data. Ainda faltam sincronização automática
+e API REST.
 
 ## Requisitos e execução
 
@@ -26,6 +28,8 @@ versão, pelo que não é necessário executar `npm install`.
 ```sh
 npm test
 npm run import:preview
+npm run import:save
+npm run db:list
 ```
 
 Os testes usam respostas simuladas e não precisam de internet. A pré-visualização
@@ -33,6 +37,27 @@ faz pedidos reais ao IPMA, com limite de 10 segundos por pedido. Mostra local,
 data, temperaturas, probabilidade de precipitação, amplitude térmica e
 classificação local, sem criar ficheiros nem
 alterar uma base de dados. As mensagens de falha aparecem no terminal.
+
+## Armazenamento local
+
+`npm run import:save` consulta e processa as previsões dos três locais iniciais
+e grava-as em `data/meteo.db`. O diretório e as tabelas são criados automaticamente.
+`npm run db:list` consulta esse ficheiro, sem fazer pedidos ao IPMA, e pode ser
+usado noutro processo para confirmar que os dados continuam guardados.
+
+O módulo `src/forecast-store.js` usa o SQLite integrado no Node.js. Não é
+necessário instalar ou iniciar um servidor de base de dados separado.
+O ficheiro `.db` fica excluído do Git e é criado ao utilizar a aplicação.
+Para usar outra localização, os dois comandos aceitam a variável `DB_PATH`.
+
+Cada previsão é identificada pelo local e pela data. Importar novamente atualiza
+os valores existentes, sem criar duplicados; previsões de outras datas são
+conservadas. São guardadas separadamente a atualização da fonte e a data/hora
+da importação. A gravação é feita numa transação por local: se falhar algum
+registo desse local, as alterações dessa transação são desfeitas.
+
+Nesta versão, a importação manual usa Faro, Lisboa e Porto. A gestão dos locais
+ativos e o agendamento serão ligados à persistência nas próximas funcionalidades.
 
 ## Processamento
 
