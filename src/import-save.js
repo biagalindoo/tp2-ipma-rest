@@ -31,6 +31,9 @@ async function performImport({ store, client, initialize = false }) {
     if (localIds?.length !== 0) {
       const locations = await loadPreview({ client, localIds });
       for (const location of locations) {
+        // O estado pode ter mudado enquanto aguardávamos a resposta do IPMA.
+        if (!initialize && !store.listLocations({ activeOnly: true })
+          .some((saved) => saved.id === location.id)) continue;
         results.push({ name: location.name, count: store.saveForecasts(location) });
       }
     }

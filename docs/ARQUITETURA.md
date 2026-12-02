@@ -38,6 +38,7 @@ A persistência já disponibiliza `createForecastStore(filename)` em
 `src/forecast-store.js`. O objeto devolvido tem `saveForecasts(location)`,
 `createLocation({ id, name })`, `setLocationActive(id, active)`,
 `updateLocationDetails(id, changes)`,
+`deleteLocation(id)`,
 `listLocations({ activeOnly })`, `listForecasts({ localId, date })`,
 `recordImport(...)`, `getLastImport()` e `close()`.
 As consultas devolvem objetos JavaScript com nomes de campos em camelCase.
@@ -48,7 +49,10 @@ previsões. Rejeita duplicados com o código `LOCATION_EXISTS`, que a API dever�
 traduzir para HTTP 409. `updateLocationDetails` aceita alterações parciais de
 `displayName` e `notes`, sem alterar a identidade do IPMA. `null` limpa o nome
 de apresentação e texto vazio limpa as notas; devolve `false` se o local não
-existir. A função de remoção dos locais ainda falta.
+existir. `deleteLocation(id)` remove o local e as previsões associadas; devolve
+`false` se o local não existir. O histórico das importações é conservado.
+A importação volta a verificar o estado dos locais antes de gravar, para não
+recriar um local removido durante um pedido ao IPMA no mesmo processo.
 
 O ficheiro padrão é `data/meteo.db`, com tabelas `locations`, `forecasts` e `import_runs`.
 A chave composta de `forecasts` é `(local_id, date)`. As escritas são realizadas

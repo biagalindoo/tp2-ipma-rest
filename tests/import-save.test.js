@@ -105,3 +105,42 @@ test('uma falha também liberta a ligação para tentar novamente', async (t) =>
   assert.equal((await importForecasts({ store, client, initialize: true })).length, 3);
   assert.equal(store.getLastImport().status, 'success');
 });
+
+test('remover um local elimina só as suas previsões e a importação não o recria', async (t) => {
+  const { store, client, calls } = setup(t);
+  await importForecasts({ store, client, initialize: true });
+  assert.equal(store.deleteLocation(1080500), true);
+  assert.deepEqual(store.listForecasts({ localId: 1080500 }), []);
+  assert.equal(store.listForecasts().length, 2);
+  calls.length = 0;
+  await importForecasts({ store, client });
+  assert.deepEqual(calls, ['catalog', 1110600, 1131200]);
+  assert.equal(store.listLocations().length, 2);
+  for (const local of store.listLocations()) store.deleteLocation(local.id);
+  calls.length = 0;
+  assert.deepEqual(await importForecasts({ store, client }), []);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(store.listLocations(), []);
+});
+
+test('uma importação já em curso não recria um local removido durante o pedido', async (t) => {
+  const { store, client } = setup(t);
+  await importForecasts({ store, client, initialize: true });
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  client.getLocations = async () => { await gate; return locations; };
+  const pending = importForecasts({ store, client });
+  store.deleteLocation(1080500);
+  release();
+  assert.equal((await pending).length, 2);
+  assert.deepEqual(store.listForecasts({ localId: 1080500 }), []);
+  assert.equal(store.listLocations().length, 2);
+});
+
+test('remoção rejeita identificadores inválidos e indica local inexistente', (t) => {
+  const { store } = setup(t);
+  assert.equal(store.deleteLocation(1080500), false);
+  for (const id of [0, -1, 1.5, '1080500', null]) {
+    assert.throws(() => store.deleteLocation(id), TypeError);
+  }
+});

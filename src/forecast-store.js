@@ -133,6 +133,13 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     return result.changes === 1;
   }
 
+  function deleteLocation(localId) {
+    if (!Number.isSafeInteger(localId) || localId <= 0) {
+      throw new TypeError('O identificador do local deve ser um inteiro positivo.');
+    }
+    return db.prepare('DELETE FROM locations WHERE id = ?').run(localId).changes === 1;
+  }
+
   function setLocationActive(localId, active) {
     if (!Number.isSafeInteger(localId) || localId <= 0 || typeof active !== 'boolean') {
       throw new TypeError('Indica um identificador positivo e um estado booleano.');
@@ -180,7 +187,8 @@ function createForecastStore(filename = DEFAULT_DB_PATH) {
     return row ? { ...row } : null;
   }
 
-  return { saveForecasts, createLocation, updateLocationDetails, setLocationActive, listLocations, listForecasts,
+  return { saveForecasts, createLocation, updateLocationDetails, deleteLocation,
+    setLocationActive, listLocations, listForecasts,
     recordImport, getLastImport, close: () => db.close() };
 }
 
