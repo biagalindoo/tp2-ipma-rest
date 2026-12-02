@@ -40,8 +40,9 @@ alterar uma base de dados. As mensagens de falha aparecem no terminal.
 
 ## Armazenamento local
 
-`npm run import:save` consulta e processa as previsões dos três locais iniciais
-e grava-as em `data/meteo.db`. O diretório e as tabelas são criados automaticamente.
+Na primeira utilização, `npm run import:save -- --init` importa Faro, Lisboa e
+Porto para `data/meteo.db`. O diretório e as tabelas são criados automaticamente.
+Depois, `npm run import:save` atualiza apenas os locais ativos já guardados.
 `npm run db:list` consulta esse ficheiro, sem fazer pedidos ao IPMA, e pode ser
 usado noutro processo para confirmar que os dados continuam guardados.
 
@@ -73,14 +74,15 @@ conservadas. São guardadas separadamente a atualização da fonte e a data/hora
 da importação. A gravação é feita numa transação por local: se falhar algum
 registo desse local, as alterações dessa transação são desfeitas.
 
-Nesta versão, a importação manual usa Faro, Lisboa e Porto. A gestão dos locais
-ativos e o agendamento serão ligados à persistência nas próximas funcionalidades.
+Sem locais ativos, a importação termina sem consultar o IPMA. Não recria
+automaticamente os locais iniciais numa base vazia; essa carga exige `--init`,
+que só é aceite quando não há locais guardados. O agendamento ainda falta.
 
 O armazenamento permite alterar o estado de um local com
 `store.setLocationActive(id, true/false)` e consultar só os ativos com
 `store.listLocations({ activeOnly: true })`. Desativar conserva as previsões.
-O método devolve `false` se o local não existir. Esta opção ainda não altera
-a seleção da importação manual; será usada pela sincronização.
+O método devolve `false` se o local não existir. Um local desativado fica fora
+da importação manual até voltar a ser ativado.
 
 ## Processamento
 

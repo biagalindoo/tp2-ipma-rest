@@ -1,20 +1,44 @@
 const { loadPreview } = require('./import-preview');
 const { createForecastStore, DEFAULT_DB_PATH } = require('./forecast-store');
 
+async function importForecasts({ store, client, initialize = false }) {
+  const savedLocations = store.listLocations();
+  if (initialize && savedLocations.length > 0) {
+    throw new Error('A base de dados já tem locais. Executa a importação sem --init.');
+  }
+  const localIds = initialize ? undefined
+    : savedLocations.filter((location) => location.active === 1).map((location) => location.id);
+  if (localIds?.length === 0) return [];
+
+  const locations = await loadPreview({ client, localIds });
+  return locations.map((location) => ({
+    name: location.name,
+    count: store.saveForecasts(location),
+  }));
+}
+
 async function main() {
-  const locations = await loadPreview();
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--init')) {
+    throw new TypeError('Usa npm run import:save ou npm run import:save -- --init.');
+  }
   const filename = process.env.DB_PATH || DEFAULT_DB_PATH;
   const store = createForecastStore(filename);
   try {
-    for (const location of locations) {
-      const count = store.saveForecasts(location);
-      console.log(`${location.name}: ${count} previsões gravadas ou atualizadas.`);
+    const results = await importForecasts({ store, initialize: args.includes('--init') });
+    for (const result of results) {
+      console.log(`${result.name}: ${result.count} previsões gravadas ou atualizadas.`);
+    }
+    if (results.length === 0) {
+      console.log('Nenhum local ativo. Para a primeira carga numa base vazia, usa --init.');
     }
     console.log(`Base de dados: ${filename}`);
   } finally {
     store.close();
   }
 }
+
+module.exports = { importForecasts };
 
 if (require.main === module) {
   main().catch((error) => {
