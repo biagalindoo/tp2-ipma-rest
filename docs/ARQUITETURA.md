@@ -46,6 +46,11 @@ A camada REST deverá traduzir o parâmetro público `data` para o filtro `date`
 `getLocation(id)` devolve os detalhes de um local ou `null` quando não existir,
 permitindo à API responder com HTTP 404. Os identificadores passados ao módulo
 devem ser números inteiros positivos.
+Para criar um local a partir do identificador recebido pela API, usar
+`addMonitoredLocation(id, { store })` de `src/location-service.js`. Esta função
+consulta o catálogo, obtém o nome oficial e chama a persistência. Um identificador
+ausente no catálogo gera `UNKNOWN_IPMA_LOCATION` (HTTP 400 na API); falhas da
+fonte são propagadas, sem criar um local.
 `createLocation` recebe os dados de um local previamente confirmado no catálogo
 IPMA pela camada de integração/API e devolve o local criado, ativo e ainda sem
 previsões. Rejeita duplicados com o código `LOCATION_EXISTS`, que a API deverá
